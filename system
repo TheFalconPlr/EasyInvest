@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ProtoInvest - prototyp</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#10b981;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#071021 0%, #081226 60%);color:#e6eef6}
+    .wrap{max-width:920px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#0ea5a4,#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:700;color:#012;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:6px 0 18px;color:var(--muted)}
+
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    @media (max-width:920px){.grid{grid-template-columns:1fr;}}
+
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;box-shadow:0 6px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+
+    form .row{display:flex;gap:8px;margin-bottom:8px}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input[type=text], input[type=number], input[type=date], select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;font-size:14px}
+    button{background:var(--accent);color:#012;border:0;padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    .stats{display:flex;gap:10px;align-items:center}
+    .stat{flex:1;padding:12px;border-radius:10px;background:var(--glass);text-align:center}
+    .big{font-size:20px;font-weight:700}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.02);font-size:13px}
+
+    .progressWrap{background:rgba(255,255,255,0.04);padding:8px;border-radius:10px}
+    .bar{height:12px;background:rgba(255,255,255,0.06);border-radius:8px;overflow:hidden}
+    .bar > i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#06b6d4);width:0%}
+
+    .modal{position:fixed;left:0;top:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.6)}
+    .modal .box{background:#071028;padding:18px;border-radius:12px;max-width:520px;width:92%}
+    .hint{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;color:var(--muted);font-size:13px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">PI</div>
+      <div>
+        <h1>ProtoInvest — prototyp strony</h1>
+        <p class="lead">Dodaj zakup, zobacz ile zaoszczędziłeś i automatycznie przekaż tę kwotę do "portfela inwestycyjnego" (lokalnie, bez prawdziwych transakcji).</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <section class="card">
+          <div class="stats">
+            <div class="stat">
+              <div class="muted">Saldo do inwestycji</div>
+              <div id="investedTotal" class="big">0,00 zł</div>
+            </div>
+            <div class="stat">
+              <div class="muted">Dziennie oszczędności (przykładowo)</div>
+              <div id="dailyEstimate" class="big">0,00 zł</div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px" class="progressWrap">
+            <label>Cel miesięczny</label>
+            <div class="bar"><i id="progressBar"></i></div>
+            <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:var(--muted)"><span id="goalLabel">0 zł / 200 zł</span><span id="goalPct">0%</span></div>
+          </div>
+
+          <hr style="border:none;margin:14px 0;border-top:1px dashed rgba(255,255,255,0.02)" />
+
+          <form id="purchaseForm">
+            <div class="row">
+              <div style="flex:1">
+                <label for="date">Data</label>
+                <input id="date" type="date" required />
+              </div>
+              <div style="flex:1">
+                <label for="merchant">Sklep / merchant</label>
+                <input id="merchant" type="text" placeholder="np. SklepX" />
+              </div>
+            </div>
+            <div class="row">
+              <div style="flex:1">
+                <label for="amount">Kwota (PLN)</label>
+                <input id="amount" type="number" step="0.01" placeholder="123.45" required />
+              </div>
+              <div style="flex:1">
+                <label for="coupon">Zaoszczędzone z kuponu (opcjonalnie)</label>
+                <input id="coupon" type="number" step="0.01" placeholder="12.34" />
+              </div>
+            </div>
+
+            <div class="row">
+              <div style="flex:1">
+                <label for="roundup">Zaokrąglenie do</label>
+                <select id="roundup">
+                  <option value="0">Wyłączone</option>
+                  <option value="1">1 zł</option>
+                  <option value="5">5 zł</option>
+                </select>
+              </div>
+              <div style="flex:1">
+                <label for="autoSend">Automatycznie wysyłaj do portfela?</label>
+                <select id="autoSend">
+                  <option value="yes">Tak</option>
+                  <option value="no">Nie</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button type="submit">Zapisz zakup</button>
+              <button type="button" id="aiSuggest" class="ghost">Sugestie AI (placeholder)</button>
+              <button type="button" id="clearAll" class="ghost">Wyczyść dane</button>
+            </div>
+          </form>
+
+          <div style="margin-top:12px" class="hint">Uwaga: to prototyp. Kwoty są symulowane i przechowywane lokalnie w twojej przeglądarce. Nie są wykonywane żadne prawdziwe transakcje.</div>
+        </section>
+
+        <section class="card" style="margin-top:14px">
+          <h3>Historia zakupów</h3>
+          <table id="historyTable">
+            <thead><tr><th>Data</th><th>Sklep</th><th>Kwota</th><th>Rabat</th><th>Roundup</th><th>Do inwestycji</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div style="margin-top:10px;color:var(--muted);font-size:13px">Możesz dodawać przykładowe transakcje by zobaczyć jak rośnie saldo inwestycyjne.</div>
+        </section>
+
+      </div>
+
+      <aside>
+        <div class="card">
+          <h3>Panel szybkiego widoku</h3>
+          <div style="margin-top:8px">
+            <label>Cel miesięczny (PLN)</label>
+            <input id="monthlyGoal" type="number" value="200" />
+            <div style="margin-top:10px">Aktualne: <strong id="miniInvested">0,00 zł</strong></div>
+          </div>
+
+          <hr style="margin:12px 0;border-top:1px dashed rgba(255,255,255,0.02)" />
+
+          <h4>Grywalizacja (prosty przykład)</h4>
+          <div style="margin-top:6px;color:var(--muted)">Osiągnięcia:</div>
+          <ul style="margin-top:8px">
+            <li id="ach1" style="color:var(--muted)">Pierwsze 10 zł zainwestowane</li>
+            <li id="ach2" style="color:var(--muted)">50 zł zainwestowane</li>
+            <li id="ach3" style="color:var(--muted)">100 zł zainwestowane</li>
+          </ul>
+
+          <hr style="margin:12px 0;border-top:1px dashed rgba(255,255,255,0.02)" />
+
+          <button id="exportBtn" class="ghost">Eksportuj CSV</button>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h4>Jak to działa (w 1 zdaniu)</h4>
+          <div style="color:var(--muted);font-size:13px">Wprowadź zakup; system policzy oszczędności (kupon + roundup) i — po zgodzie — zapisze je jako "do inwestycji".</div>
+          <footer>Nie jest to doradztwo finansowe.</footer>
+        </div>
+      </aside>
+    </div>
+
+    <div class="modal" id="modal">
+      <div class="box">
+        <h3>Sugestie AI (placeholder)</h3>
+        <p class="hint">To tylko demonstracja: w wersji produkcyjnej tutaj pojawiłyby się spersonalizowane sugestie (np. kupony, oferty, pomysły inwestycyjne).</p>
+        <ul>
+          <li>Spróbuj kodu PROMO10 przy zamówieniu powyżej 100 zł w SklepX.</li>
+          <li>Jeśli często kupujesz elektronikę, rozważ miesięczny plan oszczędnościowy na ETF technologiczny.</li>
+          <li>Ustaw roundup do 1 zł — małe kwoty szybko rosną.</li>
+        </ul>
+        <div style="text-align:right;margin-top:10px"><button id="closeModal">Zamknij</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Prosty prototyp: wszystkie dane w localStorage, bez serwera.
+    const STORAGE_KEY = 'proto_invest_data_v1';
+
+    // Utils
+    const fmt = n => (typeof n !== 'number' || isNaN(n)) ? '0,00 zł' : n.toFixed(2).replace('.',',') + ' zł';
+    const parse = v => { const n = parseFloat(String(v).replace(',','.')); return isNaN(n) ? 0 : n; }
+
+    // Load/Save
+    function loadData(){
+      const raw = localStorage.getItem(STORAGE_KEY);
+      try{ return raw ? JSON.parse(raw) : {items:[], nextId:1} }catch(e){return {items:[], nextId:1}} }
+    function saveData(data){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+    // Roundup helper: round to nearest step (1 or 5). If step=0 -> disabled
+    function calcRoundup(amount, step){
+      amount = parse(amount);
+      step = Number(step);
+      if(!step || step<=0) return 0;
+      const ceil = Math.ceil(amount / step) * step;
+      const r = +(ceil - amount).toFixed(2);
+      // if equal or zero return 0
+      return r <= 0.001 ? 0 : r;
+    }
+
+    // Render
+    function render(){
+      const data = loadData();
+      const tbody = document.querySelector('#historyTable tbody'); tbody.innerHTML = '';
+      let invested = 0;
+      data.items.forEach(it =>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${it.date}</td><td>${it.merchant}</td><td>${it.amount.toFixed(2).replace('.',',')} zł</td><td>${it.coupon.toFixed(2).replace('.',',')} zł</td><td>${it.roundup.toFixed(2).replace('.',',')} zł</td><td>${it.toInvest.toFixed(2).replace('.',',')} zł</td>`;
+        tbody.prepend(tr);
+        invested += it.toInvest;
+      });
+      document.getElementById('investedTotal').textContent = fmt(invested);
+      document.getElementById('miniInvested').textContent = fmt(invested);
+
+      // daily estimate (simple average of last 7 items or per week)
+      const last7 = data.items.slice(-7);
+      const avg = last7.length ? last7.reduce((s,i)=>s+i.toInvest,0)/last7.length : 0;
+      document.getElementById('dailyEstimate').textContent = fmt(avg);
+
+      // progress toward monthly goal
+      const monthlyGoal = parse(document.getElementById('monthlyGoal').value);
+      const pct = monthlyGoal>0 ? Math.min(100, Math.round((invested / monthlyGoal)*100)) : 0;
+      document.getElementById('goalLabel').textContent = `${fmt(invested)} / ${monthlyGoal.toFixed(0)} zł`;
+      document.getElementById('goalPct').textContent = pct + '%';
+      document.getElementById('progressBar').style.width = pct + '%';
+
+      // achievements
+      document.getElementById('ach1').style.color = invested>=10 ? 'var(--accent)' : 'var(--muted)';
+      document.getElementById('ach2').style.color = invested>=50 ? 'var(--accent)' : 'var(--muted)';
+      document.getElementById('ach3').style.color = invested>=100 ? 'var(--accent)' : 'var(--muted)';
+    }
+
+    // On submit
+    document.getElementById('purchaseForm').addEventListener('submit', e=>{
+      e.preventDefault();
+      const date = document.getElementById('date').value || new Date().toISOString().slice(0,10);
+      const merchant = document.getElementById('merchant').value || '—';
+      const amount = parse(document.getElementById('amount').value);
+      const coupon = parse(document.getElementById('coupon').value);
+      const roundupStep = parse(document.getElementById('roundup').value);
+      const autoSend = document.getElementById('autoSend').value === 'yes';
+
+      const roundup = calcRoundup(amount, roundupStep);
+      const toInvest = +(coupon + roundup).toFixed(2);
+
+      const data = loadData();
+      const item = {id: data.nextId++, date, merchant, amount, coupon, roundup, toInvest, autoSend };
+      data.items.push(item);
+      saveData(data);
+      render();
+
+      // feedback
+      alert(`Zapisano. Do inwestycji: ${toInvest.toFixed(2)} zł`);
+      // reset form
+      document.getElementById('merchant').value = '';
+      document.getElementById('amount').value = '';
+      document.getElementById('coupon').value = '';
+    });
+
+    // modal
+    document.getElementById('aiSuggest').addEventListener('click', ()=>document.getElementById('modal').style.display='flex');
+    document.getElementById('closeModal').addEventListener('click', ()=>document.getElementById('modal').style.display='none');
+
+    // clear
+    document.getElementById('clearAll').addEventListener('click', ()=>{
+      if(confirm('Usunąć wszystkie lokalne dane prototypu?')){ localStorage.removeItem(STORAGE_KEY); render(); }
+    });
+
+    // export CSV
+    document.getElementById('exportBtn').addEventListener('click', ()=>{
+      const data = loadData();
+      if(!data.items.length){ alert('Brak danych'); return; }
+      const rows = [['id','date','merchant','amount','coupon','roundup','toInvest']];
+      data.items.forEach(it => rows.push([it.id,it.date,it.merchant,it.amount,it.coupon,it.roundup,it.toInvest]));
+      const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='proto_invest_export.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    // init
+    (function init(){
+      // seed date default
+      document.getElementById('date').value = new Date().toISOString().slice(0,10);
+      // render
+      render();
+    })();
+  </script>
+</body>
+</html>
